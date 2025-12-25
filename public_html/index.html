@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Shipment Management</title>
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+        <style>
+            body {
+                background-color: #f5f5f5;
+                padding: 20px;
+            }
+            .main-container {
+                max-width: 700px;
+                margin: 30px auto;
+                background-color: white;
+                padding: 25px;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+            }
+            h2 {
+                text-align: center;
+                margin-bottom: 25px;
+                color: #333;
+                font-size: 24px;
+            }
+            label {
+                font-weight: 500;
+                margin-bottom: 5px;
+                color: #555;
+            }
+            .form-control {
+                margin-bottom: 15px;
+            }
+            .button-group {
+                text-align: center;
+                margin-top: 25px;
+            }
+            .button-group button {
+                margin: 0 8px;
+                padding: 8px 30px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="main-container">
+            <h2>Shipment Management Form</h2>
+            <form id="shipmentForm" onsubmit="return false;">
+                <div class="form-group">
+                    <label for="shipmentNo">Shipment No.</label>
+                    <input type="text" class="form-control" id="shipmentNo" name="shipmentNo">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <input type="text" class="form-control" id="description" name="description" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="source">Source</label>
+                    <input type="text" class="form-control" id="source" name="source" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="destination">Destination</label>
+                    <input type="text" class="form-control" id="destination" name="destination" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="shippingDate">Shipping Date</label>
+                    <input type="date" class="form-control" id="shippingDate" name="shippingDate" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="expectedDeliveryDate">Expected Delivery Date</label>
+                    <input type="date" class="form-control" id="expectedDeliveryDate" name="expectedDeliveryDate" disabled>
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="btn btn-success" id="saveBtn" onclick="saveData();" disabled>Save</button>
+                    <button type="button" class="btn btn-primary" id="updateBtn" onclick="updateData();" disabled>Update</button>
+                    <button type="button" class="btn btn-secondary" id="resetBtn" onclick="resetForm();" disabled>Reset</button>
+                </div>
+            </form>
+        </div>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+
+        <script>
+                        var jpdbBaseURL = "http://api.login2explore.com:5577";
+                        var jpdbIRL = "/api/irl";
+                        var jpdbIML = "/api/iml";
+                        var shipmentDBName = "DELIVERY-DB";
+                        var shipmentRelationName = "SHIPMENT-TABLE";
+                        var connToken = "90932261|-31949228495816066|90962504"; // Replace with your token
+
+                        $("#shipmentNo").focus();
+
+                        function saveRecNo2LS(jsonObj) {
+                            var lvData = JSON.parse(jsonObj.data);
+                            localStorage.setItem("recno", lvData.rec_no);
+                        }
+
+                        function getShipmentNoAsJsonObj() {
+                            var shipNo = $("#shipmentNo").val();
+                            var jsonStr = {
+                                "Shipment-No": shipNo
+                            };
+                            return JSON.stringify(jsonStr);
+                        }
+
+                        function fillData(jsonObj) {
+                            saveRecNo2LS(jsonObj);
+                            var record = JSON.parse(jsonObj.data).record;
+                            $("#description").val(record.Description);
+                            $("#source").val(record.Source);
+                            $("#destination").val(record.Destination);
+                            $("#shippingDate").val(record["Shipping-Date"]);
+                            $("#expectedDeliveryDate").val(record["Expected-Delivery-Date"]);
+                        }
+
+                        function resetForm() {
+                            $("#shipmentNo").val("");
+                            $("#description").val("");
+                            $("#source").val("");
+                            $("#destination").val("");
+                            $("#shippingDate").val("");
+                            $("#expectedDeliveryDate").val("");
+
+                            $("#shipmentNo").prop("disabled", false);
+                            $("#description").prop("disabled", true);
+                            $("#source").prop("disabled", true);
+                            $("#destination").prop("disabled", true);
+                            $("#shippingDate").prop("disabled", true);
+                            $("#expectedDeliveryDate").prop("disabled", true);
+
+                            $("#saveBtn").prop("disabled", true);
+                            $("#updateBtn").prop("disabled", true);
+                            $("#resetBtn").prop("disabled", true);
+
+                            $("#shipmentNo").focus();
+                        }
+
+                        function validateData() {
+                            var shipNo = $("#shipmentNo").val();
+                            var desc = $("#description").val();
+                            var src = $("#source").val();
+                            var dest = $("#destination").val();
+                            var shipDate = $("#shippingDate").val();
+                            var delDate = $("#expectedDeliveryDate").val();
+
+                            if (shipNo === "") {
+                                alert("Shipment No. is missing");
+                                $("#shipmentNo").focus();
+                                return "";
+                            }
+                            if (desc === "") {
+                                alert("Description is missing");
+                                $("#description").focus();
+                                return "";
+                            }
+                            if (src === "") {
+                                alert("Source is missing");
+                                $("#source").focus();
+                                return "";
+                            }
+                            if (dest === "") {
+                                alert("Destination is missing");
+                                $("#destination").focus();
+                                return "";
+                            }
+                            if (shipDate === "") {
+                                alert("Shipping Date is missing");
+                                $("#shippingDate").focus();
+                                return "";
+                            }
+                            if (delDate === "") {
+                                alert("Expected Delivery Date is missing");
+                                $("#expectedDeliveryDate").focus();
+                                return "";
+                            }
+
+                            var jsonStrObj = {
+                                "Shipment-No": shipNo,
+                                "Description": desc,
+                                "Source": src,
+                                "Destination": dest,
+                                "Shipping-Date": shipDate,
+                                "Expected-Delivery-Date": delDate
+                            };
+                            return JSON.stringify(jsonStrObj);
+                        }
+
+                        function getShipment() {
+                            var shipmentNoJsonObj = getShipmentNoAsJsonObj();
+                            var getRequest = createGET_BY_KEYRequest(connToken, shipmentDBName, shipmentRelationName, shipmentNoJsonObj);
+                            jQuery.ajaxSetup({async: false});
+                            var resJsonObj = executeCommandAtGivenBaseUrl(getRequest, jpdbBaseURL, jpdbIRL);
+                            jQuery.ajaxSetup({async: true});
+
+                            if (resJsonObj.status === 400) {
+                                $("#saveBtn").prop("disabled", false);
+                                $("#resetBtn").prop("disabled", false);
+                                $("#description").focus();
+                            } else if (resJsonObj.status === 200) {
+                                $("#shipmentNo").prop("disabled", true);
+                                fillData(resJsonObj);
+                                $("#updateBtn").prop("disabled", false);
+                                $("#resetBtn").prop("disabled", false);
+                                $("#description").focus();
+                            }
+                        }
+
+                        function saveData() {
+                            var jsonStrObj = validateData();
+                            if (jsonStrObj === "") {
+                                return;
+                            }
+                            var putRequest = createPUTRequest(connToken, jsonStrObj, shipmentDBName, shipmentRelationName);
+                            jQuery.ajaxSetup({async: false});
+                            var resJsonObj = executeCommandAtGivenBaseUrl(putRequest, jpdbBaseURL, jpdbIML);
+                            jQuery.ajaxSetup({async: true});
+
+                            if (resJsonObj.status === 200) {
+                                alert("Data saved successfully");
+                            } else if (resJsonObj.status === 401) {
+                                alert("Invalid Token");
+                            } else {
+                                alert("Error: " + resJsonObj.message);
+                            }
+                            resetForm();
+                        }
+
+                        function updateData() {
+                            var jsonChg = validateData();
+                            if (jsonChg === "") {
+                                return;
+                            }
+                            var updateRequest = createUPDATERecordRequest(connToken, jsonChg, shipmentDBName, shipmentRelationName, localStorage.getItem("recno"));
+                            jQuery.ajaxSetup({async: false});
+                            var resJsonObj = executeCommandAtGivenBaseUrl(updateRequest, jpdbBaseURL, jpdbIML);
+                            jQuery.ajaxSetup({async: true});
+
+                            if (resJsonObj.status === 200) {
+                                alert("Data updated successfully");
+                            } else if (resJsonObj.status === 401) {
+                                alert("Invalid Token");
+                            } else {
+                                alert("Error: " + resJsonObj.message);
+                            }
+                            resetForm();
+                        }
+
+                        $("#shipmentNo").on("blur", function () {
+                            if ($("#shipmentNo").val() !== "") {
+                                $("#description").prop("disabled", false);
+                                $("#source").prop("disabled", false);
+                                $("#destination").prop("disabled", false);
+                                $("#shippingDate").prop("disabled", false);
+                                $("#expectedDeliveryDate").prop("disabled", false);
+                                getShipment();
+                            }
+                        });
+
+                        function createGET_BY_KEYRequest(token, dbName, relName, jsonObjStr) {
+                            var value1 = "{\n"
+                                    + "\"token\" : \""
+                                    + token
+                                    + "\",\n" + "\"cmd\" : \"GET_BY_KEY\",\n"
+                                    + "\"dbName\": \""
+                                    + dbName
+                                    + "\",\n"
+                                    + "\"rel\" : \""
+                                    + relName
+                                    + "\",\n"
+                                    + "\"jsonStr\":\n"
+                                    + jsonObjStr
+                                    + "\n"
+                                    + "}";
+                            return value1;
+                        }
+
+                        function createPUTRequest(token, jsonObj, dbName, relName) {
+                            var value1 = "{\n"
+                                    + "\"token\" : \""
+                                    + token
+                                    + "\",\n" + "\"cmd\" : \"PUT\",\n"
+                                    + "\"dbName\": \""
+                                    + dbName
+                                    + "\",\n"
+                                    + "\"rel\" : \""
+                                    + relName
+                                    + "\",\n"
+                                    + "\"jsonStr\": \n"
+                                    + jsonObj
+                                    + "\n"
+                                    + "}";
+                            return value1;
+                        }
+
+                        function createUPDATERecordRequest(token, jsonChg, dbName, relName, recNo) {
+                            var value1 = "{\n"
+                                    + "\"token\" : \""
+                                    + token
+                                    + "\",\n" + "\"cmd\" : \"UPDATE\",\n"
+                                    + "\"dbName\": \""
+                                    + dbName
+                                    + "\",\n"
+                                    + "\"rel\" : \""
+                                    + relName
+                                    + "\",\n"
+                                    + "\"jsonStr\": \n"
+                                    + jsonChg
+                                    + ",\n"
+                                    + "\"rec_no\": "
+                                    + recNo
+                                    + "\n"
+                                    + "}";
+                            return value1;
+                        }
+
+                        function executeCommandAtGivenBaseUrl(reqString, dbBaseUrl, apiEndPointUrl) {
+                            var url = dbBaseUrl + apiEndPointUrl;
+                            var jsonObj;
+                            $.post(url, reqString, function (result) {
+                                jsonObj = JSON.parse(result);
+                            }).fail(function (result) {
+                                var dataJsonObj = result.responseText;
+                                jsonObj = JSON.parse(dataJsonObj);
+                            });
+                            return jsonObj;
+                        }
+        </script>
+    </body>
+</html>
